@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Bluezone\Enums\Shard;
 use Bluezone\Exceptions\PlayerNotFoundException;
+use Bluezone\Exceptions\UnexpectedResponseException;
 use Bluezone\Requests\PlayerAccountManyRequest;
 use Bluezone\Requests\PlayerAccountRequest;
 use Bluezone\Requests\PlayerAccountRequest as FindRequest;
@@ -92,3 +93,20 @@ it('throws PlayerNotFoundException when a multi search returns an empty data arr
     mockBluezone([PlayerSearchManyRequest::class => MockResponse::make(['data' => []])])
         ->player()->searchMany('steam', ['NoSuchPlayer', 'AlsoMissing']);
 })->throws(PlayerNotFoundException::class, 'No player named [NoSuchPlayer,AlsoMissing] on shard [steam].');
+
+it('throws UnexpectedResponseException when find gets a data object that is not a player', function () {
+    mockBluezone([FindRequest::class => MockResponse::make(['data' => [
+        'type' => 'playerSeason',
+        'attributes' => ['gameModeStats' => []],
+        'relationships' => ['matches' => ['data' => []]],
+    ]])])->player()->find(Shard::Steam, 'account.abc');
+})->throws(UnexpectedResponseException::class, 'Expected a player resource object, got type [playerSeason] with keys [type,attributes,relationships].');
+
+it('finds a player when the data object comes wrapped in a one-item list', function () {
+    $fixture = json_decode(json_decode(file_get_contents(__DIR__.'/../Fixtures/player.json'), true)['data'], true);
+
+    $player = mockBluezone([FindRequest::class => MockResponse::make(['data' => [$fixture['data']]])])
+        ->player()->find(Shard::Steam, 'account.48cf00fd16c548ca9f6c6091d2c82d1c');
+
+    expect($player->id)->toBe('account.48cf00fd16c548ca9f6c6091d2c82d1c');
+});

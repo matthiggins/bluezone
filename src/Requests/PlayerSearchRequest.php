@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bluezone\Requests;
 
 use Bluezone\Enums\Shard;
+use Bluezone\Exceptions\PlayerPrivacyProtectedException;
 use Bluezone\Responses\Player;
 use Saloon\Enums\Method;
 use Saloon\Http\Request;
@@ -38,6 +39,14 @@ class PlayerSearchRequest extends Request
     {
         $data = $response->json()['data'] ?? [];
 
-        return $data === [] ? null : Player::fromArray($data[0]);
+        if ($data === []) {
+            return null;
+        }
+
+        if (Player::isPrivacyProtected($data[0])) {
+            throw PlayerPrivacyProtectedException::forName($this->shard, $this->playerName);
+        }
+
+        return Player::fromArray($data[0]);
     }
 }

@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.2.3 - 2026-11-30
+
+### Fixed
+
+- `player()->search()` and `find()` threw an `ErrorException` (`Undefined array key "id"`) for a privacy protected player, whom the API returns with no account id. They now throw `PlayerPrivacyProtectedException`, which carries `$shard` and `$identifier`.
+- `searchMany()` and `findMany()` leave privacy protected players out of the collection, and throw `PlayerNotFoundException` when no other player remains.
+
 ## v1.2.2 — 2026-10-14
 
 ### Fixed

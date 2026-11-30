@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bluezone\Requests;
 
 use Bluezone\Enums\Shard;
+use Bluezone\Exceptions\PlayerPrivacyProtectedException;
 use Bluezone\Responses\Player;
 use Saloon\Enums\Method;
 use Saloon\Http\Request;
@@ -29,6 +30,10 @@ class PlayerAccountRequest extends Request
 
     public function createDtoFromResponse(Response $response): mixed
     {
+        if (Player::isPrivacyProtected($response->json()['data'] ?? [])) {
+            throw PlayerPrivacyProtectedException::forAccountId($this->shard, $this->accountId);
+        }
+
         return Player::make($response);
     }
 }

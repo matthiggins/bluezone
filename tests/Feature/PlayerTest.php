@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Bluezone\Enums\Shard;
 use Bluezone\Exceptions\PlayerNotFoundException;
+use Bluezone\Exceptions\PlayerPrivacyProtectedException;
 use Bluezone\Requests\PlayerAccountManyRequest;
 use Bluezone\Requests\PlayerAccountRequest;
 use Bluezone\Requests\PlayerAccountRequest as FindRequest;
@@ -92,3 +93,46 @@ it('throws PlayerNotFoundException when a multi search returns an empty data arr
     mockBluezone([PlayerSearchManyRequest::class => MockResponse::make(['data' => []])])
         ->player()->searchMany('steam', ['NoSuchPlayer', 'AlsoMissing']);
 })->throws(PlayerNotFoundException::class, 'No player named [NoSuchPlayer,AlsoMissing] on shard [steam].');
+
+/** The record PUBG returns for a privacy protected player: no account id, matches or stats. */
+function privacyProtectedPlayer(string $name): array
+{
+    return [
+        'type' => 'player',
+        'attributes' => ['isPrivacyProtected' => true, 'name' => $name, 'stats' => null, 'shardId' => 'steam'],
+        'relationships' => ['matches' => ['data' => []], 'assets' => ['data' => []]],
+        'links' => ['self' => 'https://api.pubg.com/shards/steam/players/'],
+    ];
+}
+
+it('throws PlayerPrivacyProtectedException when a searched player is privacy protected', function () {
+    try {
+        mockBluezone([PlayerSearchRequest::class => MockResponse::make(['data' => [privacyProtectedPlayer('leejeongbin-_-')]])])
+            ->player()->search('steam', 'leejeongbin-_-');
+        $this->fail('expected exception');
+    } catch (PlayerPrivacyProtectedException $e) {
+        expect($e->shard)->toBe(Shard::Steam)
+            ->and($e->identifier)->toBe('leejeongbin-_-')
+            ->and($e->getMessage())->toBe('Player [leejeongbin-_-] on shard [steam] is privacy protected.');
+    }
+});
+
+it('throws PlayerPrivacyProtectedException when a player found by account id is privacy protected', function () {
+    mockBluezone([PlayerAccountRequest::class => MockResponse::make(['data' => privacyProtectedPlayer('Hidden')])])
+        ->player()->find('steam', 'account.hidden');
+})->throws(PlayerPrivacyProtectedException::class, 'Player with account id [account.hidden] on shard [steam] is privacy protected.');
+
+it('leaves privacy protected players out of a multi search', function () {
+    $fixture = json_decode(file_get_contents(__DIR__.'/../Fixtures/player-search.json'), true);
+    $visible = json_decode($fixture['data'], true)['data'][0];
+
+    $players = mockBluezone([PlayerSearchManyRequest::class => MockResponse::make(['data' => [$visible, privacyProtectedPlayer('Hidden')]])])
+        ->player()->searchMany('steam', ['TGLTN', 'Hidden']);
+
+    expect($players->players->pluck('name')->all())->toBe(['TGLTN']);
+});
+
+it('throws PlayerNotFoundException when every multi search match is privacy protected', function () {
+    mockBluezone([PlayerSearchManyRequest::class => MockResponse::make(['data' => [privacyProtectedPlayer('Hidden')]])])
+        ->player()->searchMany('steam', ['Hidden']);
+})->throws(PlayerNotFoundException::class, 'No player named [Hidden] on shard [steam].');

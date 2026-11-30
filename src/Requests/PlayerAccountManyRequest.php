@@ -33,9 +33,11 @@ class PlayerAccountManyRequest extends Request
         return ['filter[playerIds]' => implode(',', $this->accountIds)];
     }
 
-    /** Null when none of the ids exist on the shard; PlayerResource::findMany() turns that into a PlayerNotFoundException. */
+    /** Null when none of the ids exist on the shard, or every match is privacy protected; PlayerResource::findMany() turns that into a PlayerNotFoundException. */
     public function createDtoFromResponse(Response $response): ?PlayerCollection
     {
-        return ($response->json()['data'] ?? []) === [] ? null : PlayerCollection::make($response);
+        $players = PlayerCollection::make($response);
+
+        return $players->players->isEmpty() ? null : $players;
     }
 }

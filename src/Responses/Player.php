@@ -27,6 +27,12 @@ final class Player extends PubgResponse
         return self::fromArray($data);
     }
 
+    /** A privacy protected record carries the name but no account id, matches or stats. */
+    public static function isPrivacyProtected(array $data): bool
+    {
+        return ($data['attributes']['isPrivacyProtected'] ?? false) === true || empty($data['id']);
+    }
+
     public static function fromArray(array $data): self
     {
         $matches = collect($data['relationships']['matches']['data'])->map(fn ($match) => $match['id']);

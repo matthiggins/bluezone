@@ -44,7 +44,7 @@ class PlayerResource extends Resource
         }
     }
 
-    /** Up to 10 players in one request; an id the shard does not know is left out of the collection. */
+    /** Up to 10 players in one request; an id the shard does not know, or a privacy protected player, is left out of the collection. */
     public function findMany(Shard|string $shard, array $accountIds): PlayerCollection
     {
         $shard = Shard::resolve($shard);

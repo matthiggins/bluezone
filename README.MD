@@ -213,6 +213,7 @@ try {
 | Exception | Thrown when |
 |---|---|
 | `PlayerNotFoundException` | `player()->find()`, `findMany()`, `search()` or `searchMany()` gets a 404, or the search matched no player |
+| `PlayerPrivacyProtectedException` | `player()->search()` or `find()` matched a player who has turned on privacy protection; `findMany()` and `searchMany()` leave such players out |
 | `MatchNotFoundException` | `match()->find()` gets a 404 |
 | `LeaderboardNotFoundException` | `leaderboard()->get()` gets a 404: no board for that region, season and mode |
 | `InvalidSampleWindowException` | `sample()->get()` is given a start time more than 14 days back or in the future; thrown before any request is sent |

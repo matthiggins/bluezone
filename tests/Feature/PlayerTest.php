@@ -113,7 +113,8 @@ it('throws PlayerPrivacyProtectedException when a searched player is privacy pro
     } catch (PlayerPrivacyProtectedException $e) {
         expect($e->shard)->toBe(Shard::Steam)
             ->and($e->identifier)->toBe('leejeongbin-_-')
-            ->and($e->getMessage())->toBe('Player [leejeongbin-_-] on shard [steam] is privacy protected.');
+            ->and($e->getMessage())->toBe('Player [leejeongbin-_-] on shard [steam] is privacy protected.')
+            ->and($e)->toBeInstanceOf(PlayerNotFoundException::class);
     }
 });
 

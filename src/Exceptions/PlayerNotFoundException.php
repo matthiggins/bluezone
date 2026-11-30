@@ -6,14 +6,15 @@ namespace Bluezone\Exceptions;
 
 use Bluezone\Enums\Shard;
 
-final class PlayerNotFoundException extends BluezoneException
+class PlayerNotFoundException extends BluezoneException
 {
-    private function __construct(
+    final protected function __construct(
         public readonly Shard $shard,
         public readonly string $identifier,
         string $message,
+        int $code = 404,
     ) {
-        parent::__construct($message, 404);
+        parent::__construct($message, $code);
     }
 
     public static function forName(Shard $shard, string $name): self

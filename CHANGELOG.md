@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.2.4 - 2026-11-30
+
+### Changed
+
+- `PlayerPrivacyProtectedException` extends `PlayerNotFoundException`, so code that only handles a miss treats a privacy protected player as one. Catch it first to tell the two apart. `PlayerNotFoundException` is no longer `final`.
+
 ## v1.2.3 - 2026-11-30
 
 ### Fixed
